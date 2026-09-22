@@ -1,2 +1,6 @@
 *.pth
 *.pt
+
+# Production test-touch ML models
+!machinelearning/models/unet_march19_march23_combined.pth
+!machinelearning/models/regression_march19_march23_combined.pth
