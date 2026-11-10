@@ -1,0 +1,5 @@
+image_name,split,method,sheet_line,true_mm,predicted_components,selected_prediction_order,border_review_required,selected_iou,correct_target,seg_mm,pred_mm,error_mm,status
+ASO_MF_Outer_Replacement_Flat_0deg_SpindleB_Thick_testtouch35.png,test,all_matched,8,4.7,11,11,False,0.9125711108259549,True,4.622185066699219,4.709754228289009,0.00975422828900907,correct_target
+ASO_MF_Outer_Replacement_Flat_0deg_SpindleB_Thick_testtouch42.png,validation,all_matched,6,3.0,12,12,False,0.68056861552077,True,2.911286713652344,3.0025684347954193,0.00256843479541935,correct_target
+ASO_MF_Outer_Replacement_Flat_0deg_SpindleB_Thick_testtouch45.png,test,all_matched,8,3.8,11,11,False,0.892395240558717,True,3.8909139964453128,3.9893437737272754,0.18934377372727562,correct_target
+ASO_MF_Outer_Replacement_Flat_0deg_SpindleC_Thin_testtouch33.png,validation,all_matched,8,4.4,10,10,False,0.8359722728931047,True,3.8564200780371096,4.103014961710187,-0.2969850382898134,correct_target

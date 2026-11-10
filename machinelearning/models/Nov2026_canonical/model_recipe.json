@@ -1,0 +1,86 @@
+{
+  "source_notebook": "Unet-ASO-MF-Spare-Filter-Training_v5_canonical.ipynb",
+  "run_name": "aso_mf_canonical_20261105_134108_311429",
+  "created_at": "2026-11-05T14:09:47.773743",
+  "seed": 42,
+  "image_dir": "/Users/sanuma/Desktop/MMLTrainingDataset",
+  "mask_dir": "/Users/sanuma/Desktop/MMLTrainingDataset/ASO_MF_Spare_filter/SegmentationClass",
+  "labels_path": "/Users/sanuma/Desktop/MMLTrainingDataset/tt_camera_capture_log - Sheet1.csv",
+  "capture_log_path": "/Users/sanuma/Desktop/MMLTrainingDataset/tt_camera_capture_log - tt_camera_capture_log.csv",
+  "selected_regressor": "all_matched",
+  "label_rule": "N CVAT touches; Line N is lowest; match predictions by overlap, never by prediction rank",
+  "exclusions": "middle-named originals, masks, and sheet rows excluded before aliasing",
+  "segmentation_supervision": "ignore all rows above first annotated foreground; ignore padding",
+  "validation": "every measured validation image; lowest prediction compared with highest sheet Line; selection failures retained",
+  "acceptable_error_mm": null,
+  "deployment_approved": false,
+  "unet": {
+    "architecture": "segmentation_models_pytorch.Unet",
+    "encoder": "resnet34",
+    "checkpoint": "unet_aso_mf_spare_filter.pth",
+    "best_validation_dice": 0.870413064956665,
+    "input_normalization": "grayscale / 255",
+    "in_channels": 1,
+    "classes": 1,
+    "inference_padding": "resize to canonical_width, then zero-pad bottom/right to multiple of 32; crop back",
+    "input_scale": "canonical_width pixels wide, aspect ratio kept"
+  },
+  "training": {
+    "unet_epochs": 30,
+    "best_unet_epoch": 28,
+    "regressor_epochs": 60,
+    "best_regressor_epoch": 51,
+    "lr": 0.0003,
+    "reg_lr": 0.0003,
+    "lr_min_fraction": 0.05,
+    "min_match_iou": 0.5,
+    "unet_scale_augmentation": [
+      0.85,
+      1.2
+    ],
+    "canonical_width": 2048
+  },
+  "regression": {
+    "architecture": "FullImageTouchLengthRegressor (mask length + learned correction)",
+    "checkpoint": "regression_aso_mf_spare_filter.pth",
+    "target": "length_mm / fov_mm",
+    "output_to_mm": "model_output * fov_mm",
+    "image_channels": [
+      "grayscale / 255",
+      "predicted full mask / 255",
+      "predicted target component / 255"
+    ],
+    "resize_hw": [
+      256,
+      256
+    ],
+    "length_definition": "horizontal x2-x1 in canonical-width pixels (images resized to canonical_width first)",
+    "scalar_order": [
+      "length_frac",
+      "seg_length_mm/10",
+      "fov_mm/10",
+      "x1_frac",
+      "x2_frac",
+      "y_frac"
+    ]
+  },
+  "pipeline": {
+    "prediction_threshold": 0.22,
+    "open_length": 35,
+    "close_length": 60,
+    "minimum_width_px": 50,
+    "minimum_area_px": 100,
+    "reg_out_h": 256,
+    "reg_out_w": 256,
+    "canonical_width": 2048
+  },
+  "packages": {
+    "torch": "2.11.0",
+    "torchvision": "0.26.0",
+    "segmentation-models-pytorch": "0.5.0",
+    "numpy": "1.26.3",
+    "opencv-python": "4.10.0.84",
+    "pandas": "2.1.4"
+  },
+  "border_policy": "Exclude frame-touching predicted components; flag rejected candidates below the selected touch."
+}
