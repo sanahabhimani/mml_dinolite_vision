@@ -67,6 +67,9 @@ class DinoLiteSession:
         desired_size=(640, 480),
         retries=3,
         sleep_s=0.3,
+        leds_off=True,
+        led_settle_s=0.3,
+        flush_frames=3,
     ):
         if dnx64_dll_path is None:
             dnx64_dll_path = get_default_dnx64_path()
@@ -77,6 +80,12 @@ class DinoLiteSession:
         self.desired_width, self.desired_height = desired_size
         self.retries = retries
         self.sleep_s = sleep_s
+        # leds_off=True keeps the Dino-Lite's built-in LEDs off so the external (angled) light is the only light.
+        # led_settle_s / flush_frames give auto-exposure a moment to adapt and drop frames that were
+        # exposed under the old LED state, so the saved picture is not dark or stale.
+        self.leds_off = leds_off
+        self.led_settle_s = led_settle_s
+        self.flush_frames = flush_frames
 
         self._microscope = None
         self._cap = None
@@ -88,6 +97,9 @@ class DinoLiteSession:
             raise RuntimeError("Could not open camera via OpenCV (tried MSMF/DSHOW/DEFAULT)")
 
         self._microscope = self._open_sdk()
+
+        if self.leds_off:
+            self._turn_leds_off()
 
     def close(self) -> None:
         """Release SDK + camera stream."""
@@ -205,6 +217,21 @@ class DinoLiteSession:
             time.sleep(0.1)
 
         return microscope
+
+    def _turn_leds_off(self) -> None:
+        """Switch the built-in LEDs off (SDK: SetLEDState(device_index, 0); 0 = off, 1 = on).
+
+        The LED state is applied each time a session is opened (the cutting loop opens a new session for every
+        picture). A failure is logged and does NOT raise, so a cut is never stopped because of the light.
+        """
+        try:
+            self._microscope.SetLEDState(self.device_index, 0)
+            time.sleep(self.led_settle_s)
+            # throw away a few frames so auto-exposure has caught up with the new lighting
+            for _ in range(self.flush_frames):
+                self._cap.read()
+        except Exception as exc:
+            print(f"[camera] WARNING: could not turn the Dino-Lite LEDs off ({exc!r}); continuing with them as-is")
 
     def _close_sdk(self, microscope):
         for method_name in ("CloseDevice", "Close", "Uninit", "Uninitialize"):
