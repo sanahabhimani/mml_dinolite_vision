@@ -80,7 +80,10 @@ class DinoLiteSession:
         self.desired_width, self.desired_height = desired_size
         self.retries = retries
         self.sleep_s = sleep_s
-        # leds_off=True keeps the Dino-Lite's built-in LEDs off so the external (angled) light is the only light.
+        # leds_off=True  -> every session sends SetLEDState(device_index, 0): built-in LEDs OFF
+        #                   (use with the external angled light).
+        # leds_off=False -> every session sends SetLEDState(device_index, 1): built-in LEDs ON.
+        # leds_off=None  -> the LEDs are not touched; they stay as the camera was last left.
         # led_settle_s / flush_frames give auto-exposure a moment to adapt and drop frames that were
         # exposed under the old LED state, so the saved picture is not dark or stale.
         self.leds_off = leds_off
@@ -98,8 +101,8 @@ class DinoLiteSession:
 
         self._microscope = self._open_sdk()
 
-        if self.leds_off:
-            self._turn_leds_off()
+        if self.leds_off is not None:
+            self._set_leds(on=not self.leds_off)
 
     def close(self) -> None:
         """Release SDK + camera stream."""
@@ -218,20 +221,21 @@ class DinoLiteSession:
 
         return microscope
 
-    def _turn_leds_off(self) -> None:
-        """Switch the built-in LEDs off (SDK: SetLEDState(device_index, 0); 0 = off, 1 = on).
+    def _set_leds(self, on: bool) -> None:
+        """Set the built-in LEDs with the SDK call SetLEDState(device_index, state); 1 = on, 0 = off.
 
-        The LED state is applied each time a session is opened (the cutting loop opens a new session for every
-        picture). A failure is logged and does NOT raise, so a cut is never stopped because of the light.
+        Applied each time a session is opened (the cutting loop opens a new session for every picture).
+        A failure is logged and does NOT raise, so a cut is never stopped because of the light.
         """
+        state = 1 if on else 0
         try:
-            self._microscope.SetLEDState(self.device_index, 0)
+            self._microscope.SetLEDState(self.device_index, state)
             time.sleep(self.led_settle_s)
             # throw away a few frames so auto-exposure has caught up with the new lighting
             for _ in range(self.flush_frames):
                 self._cap.read()
         except Exception as exc:
-            print(f"[camera] WARNING: could not turn the Dino-Lite LEDs off ({exc!r}); continuing with them as-is")
+            print(f"[camera] WARNING: could not set the Dino-Lite LEDs to {state} ({exc!r}); continuing as-is")
 
     def _close_sdk(self, microscope):
         for method_name in ("CloseDevice", "Close", "Uninit", "Uninitialize"):
